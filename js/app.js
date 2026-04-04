@@ -125,11 +125,33 @@ function clearFilter(key) {
   if (map[key]) { map[key](); applyFilters(); }
 }
 
+function countActiveFilters(filters) {
+  let n = 0;
+  if (filters.search)             n++;
+  if (filters.type !== "all")     n++;
+  if (filters.category !== "all") n++;
+  if (filters.dateFrom)           n++;
+  if (filters.dateTo)             n++;
+  if (filters.amountMin)          n++;
+  if (filters.amountMax)          n++;
+  return n;
+}
+
+function updateFilterBtnLabel() {
+  const label  = document.getElementById("filter-btn-label");
+  const toggle = document.getElementById("advanced-filters-toggle");
+  if (!label) return;
+  const count = countActiveFilters(getFilters());
+  label.textContent = count > 0 ? `Filters (${count})` : "Filters";
+  if (toggle) toggle.classList.toggle("active", count > 0 || toggle.getAttribute("aria-expanded") === "true");
+}
+
 function applyFilters() {
   const filters  = getFilters();
   const filtered = filterTransactions(transactions, filters);
   renderTransactions(filtered);
   renderFilterTags(filters);
+  updateFilterBtnLabel();
 }
 
 /* ── Central refresh — called after every mutation ── */
@@ -142,6 +164,7 @@ function refreshDashboard() {
   renderMonthlyChart(transactions);
   renderDoughnutChart(transactions);
   renderInsights(transactions);
+  renderCategoryBarChart(transactions);
   renderTransactions(filtered);
   renderFilterTags(filters);
   applyRoleUI(getCurrentRole());            // keep role UI in sync
@@ -186,15 +209,25 @@ function openEditModal(id) {
 
 function closeModal() {
   const overlay = document.getElementById("modal-overlay");
-  if (!overlay) return;
-  overlay.hidden = true;
-  editingId = null;
-  document.getElementById("transaction-form")?.reset();
-  // Reset modal title back to add mode
-  document.getElementById("modal-title").textContent        = "Add Transaction";
-  document.querySelector("#transaction-form .btn-primary").textContent = "Add Transaction";
-  const err = document.getElementById("form-error");
-  if (err) { err.hidden = true; err.textContent = ""; }
+  if (!overlay || overlay.hidden) return;
+
+  function finishClose() {
+    overlay.classList.remove("is-closing");
+    overlay.hidden = true;
+    editingId = null;
+    document.getElementById("transaction-form")?.reset();
+    document.getElementById("modal-title").textContent        = "Add Transaction";
+    document.querySelector("#transaction-form .btn-primary").textContent = "Add Transaction";
+    const err = document.getElementById("form-error");
+    if (err) { err.hidden = true; err.textContent = ""; }
+  }
+
+  let closed = false;
+  function safeClose() { if (!closed) { closed = true; finishClose(); } }
+
+  overlay.classList.add("is-closing");
+  overlay.addEventListener("animationend", safeClose, { once: true });
+  setTimeout(safeClose, 300); // fallback for reduced-motion
 }
 
 function showFormError(msg) {
@@ -254,29 +287,37 @@ function attachEventListeners() {
     document.getElementById(id)?.addEventListener("input", debounce(applyFilters));
   });
 
-  // Clear all filters
+  // Reset all filters (panel button)
   document.getElementById("clear-all-filters")?.addEventListener("click", () => {
     ["search-input", "filter-date-from", "filter-date-to", "filter-amount-min", "filter-amount-max"]
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-    ["filter-type", "filter-category"]
-      .forEach(id => { const el = document.getElementById(id); if (el) el.value = "all"; });
+    ["filter-type", "filter-category", "sort-select"]
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = el.options[0].value; });
     applyFilters();
   });
 
-  // Advanced filters toggle
+  // Filter panel toggle
   const advToggle = document.getElementById("advanced-filters-toggle");
   const advRow    = document.getElementById("advanced-filters-row");
+
   advToggle?.addEventListener("click", () => {
     const isOpen = advRow.classList.contains("is-open");
     advRow.classList.toggle("is-open", !isOpen);
     advToggle.setAttribute("aria-expanded", String(!isOpen));
-    advToggle.classList.toggle("active", !isOpen);
-    advToggle.textContent = isOpen ? "⚙ Filters" : "⚙ Filters ✕";
+    updateFilterBtnLabel();
   });
 
   // Export CSV button
-  document.getElementById("export-csv-btn")
-    ?.addEventListener("click", exportCSV);
+  document.getElementById("export-csv-btn")?.addEventListener("click", () => {
+    const btn = document.getElementById("export-csv-btn");
+    exportCSV();
+    if (btn && !btn.classList.contains("exported")) {
+      const orig = btn.textContent;
+      btn.textContent = "✓ Exported!";
+      btn.classList.add("exported");
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove("exported"); }, 1500);
+    }
+  });
 
   // Add Transaction button
   document.getElementById("add-transaction-btn")
@@ -306,8 +347,23 @@ function attachEventListeners() {
 const DARK_MODE_KEY = "fintrack_darkmode";
 
 function updateDarkModeLabel(on) {
+  // Sidebar label: shows current state
   const label = document.getElementById("dark-mode-label");
-  if (label) label.textContent = on ? "☀️ Light Mode" : "🌙 Dark Mode";
+  if (label) label.textContent = on ? "🌙 Dark Mode" : "☀️ Light Mode";
+  // Header button: moon = switch to dark available (light now), sun = light available (dark now)
+  const btn = document.getElementById("header-dm-btn");
+  if (btn) btn.textContent = on ? "☀️" : "🌙";
+}
+
+function applyDarkMode(on) {
+  document.body.classList.toggle("dark-mode", on);
+  localStorage.setItem(DARK_MODE_KEY, on);
+  const toggle = document.getElementById("dark-mode-toggle");
+  if (toggle) toggle.checked = on;
+  updateDarkModeLabel(on);
+  renderMonthlyChart(transactions);
+  renderDoughnutChart(transactions);
+  renderCategoryBarChart(transactions);
 }
 
 function initDarkMode() {
@@ -317,14 +373,18 @@ function initDarkMode() {
   if (toggle) toggle.checked = isDark;
   updateDarkModeLabel(isDark);
 
-  toggle?.addEventListener("change", e => {
-    const on = e.target.checked;
-    document.body.classList.toggle("dark-mode", on);
-    localStorage.setItem(DARK_MODE_KEY, on);
-    updateDarkModeLabel(on);
-    // Re-render charts so grid color updates
-    renderMonthlyChart(transactions);
-    renderDoughnutChart(transactions);
+  // Sidebar toggle
+  toggle?.addEventListener("change", e => applyDarkMode(e.target.checked));
+
+  // Header icon button
+  document.getElementById("header-dm-btn")?.addEventListener("click", () => {
+    applyDarkMode(!document.body.classList.contains("dark-mode"));
+    const btn = document.getElementById("header-dm-btn");
+    if (btn) {
+      btn.classList.remove("dm-spin");
+      requestAnimationFrame(() => btn.classList.add("dm-spin"));
+      btn.addEventListener("animationend", () => btn.classList.remove("dm-spin"), { once: true });
+    }
   });
 }
 
@@ -407,71 +467,60 @@ function initSidebar() {
 
   overlay?.addEventListener("click", closeSidebar);
 
-  // Set exactly one nav link as active
+  // Map section ID → URL hash, and hash → section ID
+  const HASH_MAP = {
+    "overview-section":     "#overview",
+    "transactions-section": "#transactions",
+    "insights-section":     "#insights",
+  };
+  const ID_FROM_HASH = {
+    "overview":     "overview-section",
+    "transactions": "transactions-section",
+    "insights":     "insights-section",
+  };
+
   function setActiveLink(sectionId) {
     document.querySelectorAll(".nav-link").forEach(l => l.classList.remove("active"));
     const match = document.querySelector(`.nav-link[data-section="${sectionId}"]`);
     if (match) match.classList.add("active");
   }
 
-  // On click: immediately highlight + smooth scroll.
-  // Lock observer for 1s so it doesn't fight the programmatic scroll.
-  const sectionIds = ["summary-section", "transactions-section", "insights-section"];
-  let scrollLockTimer = null;
-  let lockedSection   = null;
+  function showSection(sectionId) {
+    document.querySelectorAll(".page-section").forEach(s => s.classList.remove("is-active"));
+    const target = document.getElementById(sectionId);
+    if (target) target.classList.add("is-active");
+    setActiveLink(sectionId);
+    history.replaceState(null, "", HASH_MAP[sectionId] || "#overview");
+    window.scrollTo({ top: 0 });
+
+    // Re-render charts now that their canvas is visible
+    if (sectionId === "overview-section") {
+      renderMonthlyChart(transactions);
+      renderDoughnutChart(transactions);
+    } else if (sectionId === "insights-section") {
+      renderCategoryBarChart(transactions);
+    }
+  }
 
   document.querySelectorAll(".nav-link[data-section]").forEach(link => {
     link.addEventListener("click", e => {
       e.preventDefault();
-      const id     = link.dataset.section;
-      const target = document.getElementById(id);
-      if (target) {
-        setActiveLink(id);
-        lockedSection = id;
-        clearTimeout(scrollLockTimer);
-        scrollLockTimer = setTimeout(() => { lockedSection = null; }, 1000);
-        target.scrollIntoView({ behavior: "smooth" });
-      }
+      showSection(link.dataset.section);
       closeSidebar();
     });
   });
 
-  // Scroll spy: track intersectionRatio for each section.
-  // Pick the section with the highest ratio — works for any section height.
-  const ratios = {};
-  sectionIds.forEach(id => { ratios[id] = 0; });
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      ratios[entry.target.id] = entry.intersectionRatio;
-    });
-
-    // Don't override while a click-scroll is in progress
-    if (lockedSection) return;
-
-    let bestId = sectionIds[0], bestRatio = -1;
-    sectionIds.forEach(id => {
-      if (ratios[id] > bestRatio) { bestRatio = ratios[id]; bestId = id; }
-    });
-
-    if (bestRatio > 0) setActiveLink(bestId);
-  }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1.0] });
-
-  sectionIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) observer.observe(el);
-  });
-
-  // Default: Overview active on load
-  setActiveLink("summary-section");
+  // On load: read URL hash or default to overview
+  const hash = location.hash.replace("#", "");
+  showSection(ID_FROM_HASH[hash] || "overview-section");
 }
 
 /* ── DOMContentLoaded: boot sequence ── */
 
 document.addEventListener("DOMContentLoaded", () => {
   initDarkMode();
-  initSidebar();
   initRoles();           // roles.js — applies saved role + wires role switcher
   attachEventListeners();
-  refreshDashboard();    // initial full render
+  initSidebar();         // shows initial section (triggers chart render for visible section)
+  refreshDashboard();    // renders summary cards, transactions, insights cards
 });

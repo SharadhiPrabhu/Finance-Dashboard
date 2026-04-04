@@ -72,7 +72,7 @@ function renderTransactions(filteredList) {
          </button>`
       : "";
     const deleteBtn = isAdmin
-      ? `<button class="icon-btn icon-btn--delete" onclick="handleDeleteTransaction(${t.id})" title="Delete transaction" aria-label="Delete transaction">
+      ? `<button class="icon-btn icon-btn--delete" onclick="confirmDeleteTransaction(${t.id})" title="Delete transaction" aria-label="Delete transaction">
            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
              <polyline points="3 6 5 6 21 6"/>
              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -178,6 +178,45 @@ function handleEditTransaction(id, formData) {
   saveToLocalStorage();
   refreshDashboard();
 }
+
+/* ── confirmDeleteTransaction(id) — shows confirmation modal ── */
+
+let _pendingDeleteId = null;
+
+function confirmDeleteTransaction(id) {
+  const t = transactions.find(t => t.id === id);
+  if (!t) return;
+  _pendingDeleteId = id;
+
+  const descEl = document.getElementById("delete-modal-desc");
+  if (descEl) descEl.textContent = t.description;
+
+  const overlay = document.getElementById("delete-modal-overlay");
+  if (overlay) overlay.hidden = false;
+}
+
+function closeDeleteModal() {
+  _pendingDeleteId = null;
+  const overlay = document.getElementById("delete-modal-overlay");
+  if (overlay) overlay.hidden = true;
+}
+
+// Wire up cancel + confirm buttons once DOM is ready
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("delete-modal-cancel")
+    ?.addEventListener("click", closeDeleteModal);
+
+  document.getElementById("delete-modal-overlay")
+    ?.addEventListener("click", e => { if (e.target === e.currentTarget) closeDeleteModal(); });
+
+  document.getElementById("delete-modal-confirm")
+    ?.addEventListener("click", () => {
+      if (_pendingDeleteId === null) return;
+      handleDeleteTransaction(_pendingDeleteId);
+      closeDeleteModal();
+      if (typeof showToast === "function") showToast("🗑️ Transaction deleted successfully");
+    });
+});
 
 /* ── handleDeleteTransaction(id) ── */
 

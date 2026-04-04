@@ -11,7 +11,7 @@ function renderInsights(transactions) {
   const grid = document.getElementById("insights-grid");
   if (!grid) return;
 
-  const now           = new Date();
+  const now            = new Date();
   const actualMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   // Use the most recent month that has expense data as the reference "current month"
@@ -24,11 +24,10 @@ function renderInsights(transactions) {
   const effYear  = parseInt(effYearStr, 10);
   const effMonth = parseInt(effMonthStr, 10) - 1; // 0-indexed
 
-  // Days to divide by: full month days if historical, days elapsed if current month
   const isCurrentMonth = thisMonthKey === actualMonthKey;
   const daysPassed = isCurrentMonth
     ? now.getDate()
-    : new Date(effYear, effMonth + 1, 0).getDate(); // last day of that month
+    : new Date(effYear, effMonth + 1, 0).getDate();
 
   const lastMonth     = effMonth === 0 ? 11 : effMonth - 1;
   const lastMonthYear = effMonth === 0 ? effYear - 1 : effYear;
@@ -41,10 +40,12 @@ function renderInsights(transactions) {
     t => t.type === "expense" && t.date.startsWith(lastMonthKey)
   );
   const allExpenses = transactions.filter(t => t.type === "expense");
+  const allExpenseTotal = allExpenses.reduce((s, t) => s + t.amount, 0);
 
   /* ── 1. Highest Spending Category ── */
   let topCategoryName  = "No data yet";
   let topCategoryValue = "";
+  let topCategoryPct   = 0;
 
   if (allExpenses.length > 0) {
     const totals = {};
@@ -54,7 +55,16 @@ function renderInsights(transactions) {
     const topCat = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
     topCategoryName  = topCat[0];
     topCategoryValue = "₹" + topCat[1].toLocaleString("en-IN");
+    topCategoryPct   = allExpenseTotal > 0 ? Math.round((topCat[1] / allExpenseTotal) * 100) : 0;
   }
+
+  const topCategoryExtra = topCategoryName !== "No data yet" ? `
+    <div class="insight-progress">
+      <div class="insight-progress__bar">
+        <div class="insight-progress__fill" style="width:${topCategoryPct}%;background:#4F46E5"></div>
+      </div>
+      <span class="insight-progress__label">${topCategoryPct}% of total expenses</span>
+    </div>` : "";
 
   /* ── 2. Monthly Comparison ── */
   const thisTotal = thisMonthExpenses.reduce((s, t) => s + t.amount, 0);
@@ -63,6 +73,7 @@ function renderInsights(transactions) {
   let comparisonValue = "No data yet";
   let comparisonDesc  = "";
   let comparisonColor = "";
+  let comparisonExtra = "";
 
   if (thisTotal === 0 && lastTotal === 0) {
     comparisonValue = "No data yet";
@@ -87,6 +98,19 @@ function renderInsights(transactions) {
     } else {
       comparisonValue = "0%";
     }
+
+    const thisColor = pct > 0 ? "#DC2626" : "#16A34A";
+    comparisonExtra = `
+      <div class="insight-comparison-rows">
+        <div class="insight-comparison-row">
+          <span class="insight-comparison-label">Last Month</span>
+          <span class="insight-comparison-value" style="color:#94A3B8">${fmtLast}</span>
+        </div>
+        <div class="insight-comparison-row">
+          <span class="insight-comparison-label">This Month</span>
+          <span class="insight-comparison-value" style="color:${thisColor}">${fmtThis}</span>
+        </div>
+      </div>`;
   }
 
   /* ── 3. Average Daily Spend ── */
@@ -112,13 +136,14 @@ function renderInsights(transactions) {
     biggestDesc  = biggest.description;
   }
 
-  /* ── Render cards ── */
+  /* ── Card definitions ── */
   const cards = [
     {
       icon:  INSIGHT_ICONS.topCategory,
       label: "You Spent The Most On",
       value: topCategoryName,
       desc:  topCategoryValue,
+      extra: topCategoryExtra,
     },
     {
       icon:  INSIGHT_ICONS.comparison,
@@ -126,6 +151,7 @@ function renderInsights(transactions) {
       value: comparisonValue,
       desc:  comparisonDesc,
       style: comparisonColor,
+      extra: comparisonExtra,
     },
     {
       icon:  INSIGHT_ICONS.daily,
@@ -141,12 +167,13 @@ function renderInsights(transactions) {
     },
   ];
 
-  grid.innerHTML = cards.map(({ icon, label, value, desc, style = "" }, i) => `
+  grid.innerHTML = cards.map(({ icon, label, value, desc, style = "", extra = "" }, i) => `
     <div class="insight-card" style="animation-delay:${0.05 + i * 0.08}s">
       <div class="insight-icon">${icon}</div>
       <div class="insight-label">${label}</div>
       <div class="insight-value" style="${style}">${value}</div>
       <div class="insight-desc">${desc}</div>
+      ${extra}
     </div>
   `).join("");
 }

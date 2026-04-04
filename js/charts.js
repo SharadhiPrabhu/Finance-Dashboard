@@ -149,6 +149,87 @@ function renderMonthlyChart(transactions) {
   });
 }
 
+/* ── renderCategoryBarChart(transactions) ── */
+
+let categoryBarChartInstance = null;
+
+function renderCategoryBarChart(transactions) {
+  const ctx = document.getElementById("category-bar-chart");
+  if (!ctx) return;
+
+  if (categoryBarChartInstance) {
+    categoryBarChartInstance.destroy();
+    categoryBarChartInstance = null;
+  }
+
+  // Aggregate expenses by category, take top 5
+  const totals = {};
+  transactions
+    .filter(t => t.type === "expense")
+    .forEach(({ category, amount }) => {
+      totals[category] = (totals[category] || 0) + amount;
+    });
+
+  const sorted = Object.entries(totals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  if (sorted.length === 0) return;
+
+  const labels = sorted.map(([cat]) => cat);
+  const data   = sorted.map(([, amt]) => amt);
+  const isDark = document.body.classList.contains("dark-mode");
+
+  categoryBarChartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: "rgba(79,70,229,0.8)",
+        hoverBackgroundColor: "rgba(79,70,229,1)",
+        borderRadius: 6,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#0F172A",
+          titleColor: "#F8FAFC",
+          bodyColor: "#94A3B8",
+          padding: 12,
+          cornerRadius: 8,
+          callbacks: {
+            label: ctx => ` ₹${ctx.parsed.x.toLocaleString("en-IN")}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { color: isDark ? "#334155" : CHART_COLORS.border },
+          border: { display: false },
+          ticks: {
+            font: { size: 11 },
+            color: "#94A3B8",
+            callback: v => "₹" + (v >= 1000 ? (v / 1000).toFixed(0) + "k" : v),
+          },
+          beginAtZero: true,
+        },
+        y: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { font: { size: 12 }, color: isDark ? "#94A3B8" : "#334155" },
+        },
+      },
+    },
+  });
+}
+
 /* ── renderDoughnutChart(transactions) ── */
 
 function renderDoughnutChart(transactions) {

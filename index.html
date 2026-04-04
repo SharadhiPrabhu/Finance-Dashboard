@@ -30,7 +30,7 @@
     </div>
 
     <nav class="sidebar-nav" aria-label="Main navigation">
-      <a href="#summary-section" class="nav-link active" data-section="summary-section">
+      <a href="#overview" class="nav-link active" data-section="overview-section">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
@@ -39,7 +39,7 @@
         </span>
         <span>Overview</span>
       </a>
-      <a href="#transactions-section" class="nav-link" data-section="transactions-section">
+      <a href="#transactions" class="nav-link" data-section="transactions-section">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="1" x2="12" y2="23"/>
@@ -48,7 +48,7 @@
         </span>
         <span>Transactions</span>
       </a>
-      <a href="#insights-section" class="nav-link" data-section="insights-section">
+      <a href="#insights" class="nav-link" data-section="insights-section">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -99,12 +99,26 @@
         <span class="header-tagline">Personal Finance Dashboard</span>
       </div>
       <div class="header-controls">
-        <!-- role badge injected here by roles.js -->
+        <button class="header-dm-btn" id="header-dm-btn" aria-label="Toggle dark mode">🌙</button>
+        <div class="header-role-dropdown" id="header-role-dropdown">
+          <button class="header-role-trigger" id="header-role-trigger" aria-haspopup="true" aria-expanded="false">
+            <span id="header-role-label">👑 Admin</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="header-role-menu" id="header-role-menu" hidden>
+            <button class="header-role-option" data-role="admin">👑 Admin</button>
+            <button class="header-role-option" data-role="viewer">👁 Viewer</button>
+          </div>
+        </div>
+        <div class="header-avatar">S</div>
       </div>
     </div>
   </header>
 
   <main class="main-content">
+
+    <!-- ── Overview (Summary + Charts) ── -->
+    <div id="overview-section" class="page-section">
 
     <!-- ── Summary Cards ── -->
     <section class="section" id="summary-section" aria-label="Summary">
@@ -164,70 +178,104 @@
       </div>
     </section>
 
+    </div><!-- /overview-section -->
+
     <!-- ── Transactions ── -->
-    <section class="section" id="transactions-section" aria-label="Transactions">
+    <section class="section page-section" id="transactions-section" aria-label="Transactions">
       <div class="section-header">
         <div class="section-heading">
           <h2 class="section-heading__title">Transactions</h2>
           <p class="section-heading__sub">Manage your transactions</p>
         </div>
-        <div class="section-header-actions">
-          <button class="btn btn-outline" id="export-csv-btn">↓ Export CSV</button>
-          <button class="btn btn-primary" id="add-transaction-btn">+ Add New Transaction</button>
-        </div>
       </div>
 
       <!-- Controls -->
       <div class="table-controls">
-        <!-- Row 1: Search + dropdowns + advanced toggle -->
-        <div class="filter-row">
-          <input
-            type="search"
-            id="search-input"
-            class="input-field filter-search"
-            placeholder="Search transactions…"
-            aria-label="Search transactions"
-          />
-          <select id="filter-type" class="input-field" aria-label="Filter by type">
-            <option value="all">All Types</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
-          </select>
-          <select id="filter-category" class="input-field" aria-label="Filter by category">
-            <option value="all">All Categories</option>
-            <option value="Food">Food</option>
-            <option value="Rent">Rent</option>
-            <option value="Transport">Transport</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Entertainment">Entertainment</option>
-            <option value="Healthcare">Healthcare</option>
-            <option value="Salary">Salary</option>
-            <option value="Freelance">Freelance</option>
-          </select>
-          <select id="sort-select" class="input-field" aria-label="Sort transactions">
-            <option value="date-desc">Date: Newest First</option>
-            <option value="date-asc">Date: Oldest First</option>
-            <option value="amount-desc">Amount: High to Low</option>
-            <option value="amount-asc">Amount: Low to High</option>
-          </select>
-          <button class="btn btn-ghost filter-advanced-toggle" id="advanced-filters-toggle" aria-expanded="false">
-            ⚙ Filters
+        <!-- Row 1: Search + Filter button -->
+        <div class="filter-bar">
+          <div class="filter-search-wrap">
+            <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              type="search"
+              id="search-input"
+              class="input-field filter-search"
+              placeholder="Search transactions..."
+              aria-label="Search transactions"
+            />
+          </div>
+          <button class="btn btn-ghost filter-panel-toggle" id="advanced-filters-toggle" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+            <span id="filter-btn-label">Filters</span>
           </button>
+          <button class="btn btn-outline" id="export-csv-btn">↓ Export CSV</button>
+          <button class="btn btn-primary" id="add-transaction-btn">+ Add New Transaction</button>
         </div>
 
-        <!-- Row 2: Advanced filters (hidden by default) -->
-        <div class="filter-row filter-row--advanced" id="advanced-filters-row">
-          <input type="date" id="filter-date-from" class="input-field" aria-label="From date" placeholder="From date" />
-          <input type="date" id="filter-date-to"   class="input-field" aria-label="To date"   placeholder="To date" />
-          <input type="number" id="filter-amount-min" class="input-field" placeholder="Min ₹" min="0" aria-label="Min amount" />
-          <input type="number" id="filter-amount-max" class="input-field" placeholder="Max ₹" min="0" aria-label="Max amount" />
+        <!-- Row 2: Filter panel (hidden by default) -->
+        <div class="filter-panel" id="advanced-filters-row">
+          <!-- Row 1: Type / Category / Sort -->
+          <div class="filter-panel-row filter-panel-row--3">
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-type">Type</label>
+              <select id="filter-type" class="input-field" aria-label="Filter by type">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-category">Category</label>
+              <select id="filter-category" class="input-field" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Food">Food</option>
+                <option value="Rent">Rent</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Salary">Salary</option>
+                <option value="Freelance">Freelance</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label class="filter-field-label" for="sort-select">Sort By</label>
+              <select id="sort-select" class="input-field" aria-label="Sort transactions">
+                <option value="date-desc">Date: Newest First</option>
+                <option value="date-asc">Date: Oldest First</option>
+                <option value="amount-desc">Amount: High to Low</option>
+                <option value="amount-asc">Amount: Low to High</option>
+              </select>
+            </div>
+          </div>
+          <!-- Row 2: Date range / Amount range -->
+          <div class="filter-panel-row filter-panel-row--4">
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-date-from">From Date</label>
+              <input type="date" id="filter-date-from" class="input-field" aria-label="From date" />
+            </div>
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-date-to">To Date</label>
+              <input type="date" id="filter-date-to" class="input-field" aria-label="To date" />
+            </div>
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-amount-min">Min Amount</label>
+              <input type="number" id="filter-amount-min" class="input-field" placeholder="₹0" min="0" aria-label="Min amount" />
+            </div>
+            <div class="filter-field">
+              <label class="filter-field-label" for="filter-amount-max">Max Amount</label>
+              <input type="number" id="filter-amount-max" class="input-field" placeholder="₹0" min="0" aria-label="Max amount" />
+            </div>
+          </div>
+          <!-- Row 3: Reset button -->
+          <div class="filter-panel-row filter-panel-row--actions">
+            <button class="btn filter-reset-btn" id="clear-all-filters">Reset All</button>
+          </div>
         </div>
       </div>
 
       <!-- Active filter tags -->
       <div class="filter-tags-row" id="filter-tags-row" hidden>
         <div class="filter-tags" id="filter-tags"></div>
-        <button class="btn btn-ghost btn-sm" id="clear-all-filters">Clear All</button>
       </div>
 
       <!-- Table -->
@@ -253,13 +301,21 @@
     </section>
 
     <!-- ── Insights ── -->
-    <section class="section" id="insights-section" aria-label="Insights">
+    <section class="section page-section" id="insights-section" aria-label="Insights">
       <div class="section-heading">
         <h2 class="section-heading__title">Insights</h2>
         <p class="section-heading__sub">Patterns from your data</p>
       </div>
       <div class="insights-grid" id="insights-grid">
         <!-- Populated by insights.js -->
+      </div>
+
+      <div class="card chart-card" id="spending-by-category-card">
+        <h2 class="card-title">Spending by Category</h2>
+        <p class="card-subtitle">Where your money goes</p>
+        <div class="chart-wrapper chart-wrapper--sm">
+          <canvas id="category-bar-chart"></canvas>
+        </div>
       </div>
     </section>
 
@@ -321,6 +377,30 @@
         </div>
 
       </form>
+    </div>
+  </div>
+
+  <!-- ── Delete Confirmation Modal ── -->
+  <div class="modal-overlay" id="delete-modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="delete-modal-title">
+    <div class="modal delete-modal">
+      <div class="delete-modal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6"/><path d="M14 11v6"/>
+          <path d="M9 6V4h6v2"/>
+        </svg>
+      </div>
+      <h2 class="modal-title delete-modal-title" id="delete-modal-title">Delete Transaction</h2>
+      <p class="delete-modal-message">
+        Are you sure you want to delete<br>
+        <strong id="delete-modal-desc"></strong><br>
+        <span class="delete-modal-warn">This action cannot be undone.</span>
+      </p>
+      <div class="delete-modal-actions">
+        <button class="btn delete-modal-cancel" id="delete-modal-cancel">Cancel</button>
+        <button class="btn delete-modal-confirm" id="delete-modal-confirm">Delete</button>
+      </div>
     </div>
   </div>
 
