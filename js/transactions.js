@@ -86,16 +86,16 @@ function renderTransactions(filteredList) {
 
     return `
       <tr data-id="${t.id}" style="animation-delay:${delay}s">
-        <td class="td-date">${formatDate(t.date)}</td>
-        <td class="td-description">${escapeHtml(t.description)}</td>
-        <td class="td-category">
+        <td class="td-date" data-label="Date">${formatDate(t.date)}</td>
+        <td class="td-description" data-label="Description">${escapeHtml(t.description)}</td>
+        <td class="td-category" data-label="Category">
           <span class="badge ${badgeClass}">${t.category}</span>
         </td>
-        <td class="td-type">
+        <td class="td-type" data-label="Type">
           <span class="type-badge ${t.type}">${t.type === "income" ? "↑ Income" : "↓ Expense"}</span>
         </td>
-        <td class="td-amount ${amountClass}">${amountSign} ${formatAmount(t.amount)}</td>
-        <td class="td-actions" style="${isAdmin ? "" : "display:none"}">${editBtn}${deleteBtn}</td>
+        <td class="td-amount ${amountClass}" data-label="Amount">${amountSign} ${formatAmount(t.amount)}</td>
+        <td class="td-actions" data-label="Actions" style="${isAdmin ? "" : "display:none"}">${editBtn}${deleteBtn}</td>
       </tr>`;
   }).join("");
 }

@@ -58,22 +58,6 @@
       </a>
     </nav>
 
-    <div class="sidebar-bottom">
-      <div class="sidebar-role">
-        <label for="role-switcher" class="sidebar-label">View as</label>
-        <select id="role-switcher" class="role-select sidebar-select">
-          <option value="admin">Admin</option>
-          <option value="viewer">Viewer</option>
-        </select>
-      </div>
-      <div class="sidebar-darkmode">
-        <span class="sidebar-label" id="dark-mode-label">🌙 Dark Mode</span>
-        <label class="toggle-switch" aria-label="Toggle dark mode">
-          <input type="checkbox" id="dark-mode-toggle" />
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-    </div>
   </aside>
 
   <!-- ── Sidebar overlay (mobile) ── -->
@@ -99,15 +83,15 @@
         <span class="header-tagline">Personal Finance Dashboard</span>
       </div>
       <div class="header-controls">
-        <button class="header-dm-btn" id="header-dm-btn" aria-label="Toggle dark mode">🌙</button>
+        <button class="header-dm-btn" id="header-dm-btn" aria-label="Toggle dark mode"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
         <div class="header-role-dropdown" id="header-role-dropdown">
           <button class="header-role-trigger" id="header-role-trigger" aria-haspopup="true" aria-expanded="false">
-            <span id="header-role-label">👑 Admin</span>
+            <span id="header-role-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg><span>Admin</span></span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div class="header-role-menu" id="header-role-menu" hidden>
-            <button class="header-role-option" data-role="admin">👑 Admin</button>
-            <button class="header-role-option" data-role="viewer">👁 Viewer</button>
+            <button class="header-role-option" data-role="admin"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>Admin</button>
+            <button class="header-role-option" data-role="viewer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Viewer</button>
           </div>
         </div>
         <div class="header-avatar">S</div>

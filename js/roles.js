@@ -3,6 +3,9 @@
 const ROLE_KEY     = "fintrack_role";
 const DEFAULT_ROLE = "viewer";
 
+const ROLE_ICON_ADMIN = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>`;
+const ROLE_ICON_VIEWER = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
 /* ── getCurrentRole() ── */
 
 function getCurrentRole() {
@@ -37,30 +40,20 @@ function applyRoleUI(role) {
 
   // Header role label
   const headerLabel = document.getElementById("header-role-label");
-  if (headerLabel) headerLabel.textContent = isAdmin ? "👑 Admin" : "👁 Viewer";
+  if (headerLabel) headerLabel.innerHTML = isAdmin
+    ? `${ROLE_ICON_ADMIN}<span>Admin</span>`
+    : `${ROLE_ICON_VIEWER}<span>Viewer</span>`;
 
   // Mark active option in header dropdown
   document.querySelectorAll(".header-role-option").forEach(opt => {
     opt.classList.toggle("is-active", opt.dataset.role === role);
   });
 
-  // Sync sidebar dropdown
-  const switcher = document.getElementById("role-switcher");
-  if (switcher && switcher.value !== role) switcher.value = role;
 }
 
 /* ── Init: wire up dropdowns and apply saved role ── */
 
 function initRoles() {
-  // Sidebar dropdown
-  const switcher = document.getElementById("role-switcher");
-  if (switcher) {
-    switcher.addEventListener("change", e => {
-      setRole(e.target.value);
-      if (typeof refreshDashboard === "function") refreshDashboard();
-    });
-  }
-
   // Header role dropdown
   const trigger = document.getElementById("header-role-trigger");
   const menu    = document.getElementById("header-role-menu");
@@ -90,7 +83,5 @@ function initRoles() {
   });
 
   // Apply saved or default role on load
-  const saved = getCurrentRole();
-  if (switcher) switcher.value = saved;
-  applyRoleUI(saved);
+  applyRoleUI(getCurrentRole());
 }
