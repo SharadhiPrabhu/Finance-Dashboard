@@ -1874,9 +1874,12 @@ body.dark-mode .filter-panel-toggle:hover { background: #312E81 !important; colo
   animation: fadeSlideUp 0.45s ease forwards;
 }
 
-#card-balance { animation-delay: 0.05s; }
+#card-balance { animation-delay: 0.05s; box-shadow: 0 4px 16px rgba(79,70,229,0.12); }
 #card-income  { animation-delay: 0.15s; }
 #card-expense { animation-delay: 0.25s; }
+
+#card-balance #total-balance { font-size: 36px; color: #4F46E5; }
+body.dark-mode #card-balance #total-balance { color: #818CF8; }
 
 /* ── Chart containers ── */
 .chart-card {
