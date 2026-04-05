@@ -74,14 +74,14 @@ function renderSummaryCards(list) {
 
 function getFilters() {
   return {
-    search:    (document.getElementById("search-input")?.value    || "").trim(),
-    category:  document.getElementById("filter-category")?.value  || "all",
-    type:      document.getElementById("filter-type")?.value      || "all",
-    sort:      document.getElementById("sort-select")?.value      || "date-desc",
-    dateFrom:  document.getElementById("filter-date-from")?.value || "",
-    dateTo:    document.getElementById("filter-date-to")?.value   || "",
-    amountMin: document.getElementById("filter-amount-min")?.value || "",
-    amountMax: document.getElementById("filter-amount-max")?.value || "",
+    search:    (document.getElementById("search-input")?.value         || "").trim(),
+    category:  document.getElementById("filter-category")?.dataset.value || "all",
+    type:      document.getElementById("filter-type")?.dataset.value     || "all",
+    sort:      document.getElementById("sort-select")?.dataset.value     || "date-desc",
+    dateFrom:  document.getElementById("filter-date-from")?.value       || "",
+    dateTo:    document.getElementById("filter-date-to")?.value         || "",
+    amountMin: document.getElementById("filter-amount-min")?.value      || "",
+    amountMax: document.getElementById("filter-amount-max")?.value      || "",
   };
 }
 
@@ -115,8 +115,8 @@ function renderFilterTags(filters) {
 function clearFilter(key) {
   const map = {
     search:    () => { const el = document.getElementById("search-input");    if (el) el.value = ""; },
-    type:      () => { const el = document.getElementById("filter-type");     if (el) el.value = "all"; },
-    category:  () => { const el = document.getElementById("filter-category"); if (el) el.value = "all"; },
+    type:      () => resetCustomSelect("filter-type"),
+    category:  () => resetCustomSelect("filter-category"),
     dateFrom:  () => { const el = document.getElementById("filter-date-from"); if (el) el.value = ""; },
     dateTo:    () => { const el = document.getElementById("filter-date-to");   if (el) el.value = ""; },
     amountMin: () => { const el = document.getElementById("filter-amount-min"); if (el) el.value = ""; },
@@ -270,17 +270,59 @@ function debounce(fn, delay = 250) {
   };
 }
 
+/* ── Custom select dropdowns ── */
+
+function setCustomSelect(container, value) {
+  const option = container.querySelector(`.custom-select-option[data-value="${value}"]`);
+  if (!option) return;
+  container.dataset.value = value;
+  container.querySelector(".custom-select-value").textContent = option.textContent;
+  container.querySelectorAll(".custom-select-option").forEach(o => o.classList.remove("selected"));
+  option.classList.add("selected");
+}
+
+function resetCustomSelect(id) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  const first = container.querySelector(".custom-select-option");
+  if (first) setCustomSelect(container, first.dataset.value);
+}
+
+function initCustomSelects() {
+  document.querySelectorAll(".custom-select").forEach(container => {
+    const trigger = container.querySelector(".custom-select-trigger");
+
+    trigger.addEventListener("click", e => {
+      e.stopPropagation();
+      const isOpen = container.classList.contains("open");
+      // Close all other open custom selects
+      document.querySelectorAll(".custom-select.open").forEach(other => {
+        if (other !== container) other.classList.remove("open");
+      });
+      container.classList.toggle("open", !isOpen);
+    });
+
+    container.querySelectorAll(".custom-select-option").forEach(option => {
+      option.addEventListener("click", () => {
+        setCustomSelect(container, option.dataset.value);
+        container.classList.remove("open");
+        applyFilters();
+      });
+    });
+  });
+
+  // Close all on outside click
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".custom-select.open").forEach(c => c.classList.remove("open"));
+  });
+}
+
 /* ── Attach all event listeners ── */
 
 function attachEventListeners() {
   // Search
   document.getElementById("search-input")
     ?.addEventListener("input", debounce(applyFilters));
-
-  // Dropdowns
-  ["filter-category", "filter-type", "sort-select"].forEach(id => {
-    document.getElementById(id)?.addEventListener("change", applyFilters);
-  });
 
   // Date range + amount range
   ["filter-date-from", "filter-date-to", "filter-amount-min", "filter-amount-max"].forEach(id => {
@@ -291,8 +333,7 @@ function attachEventListeners() {
   document.getElementById("clear-all-filters")?.addEventListener("click", () => {
     ["search-input", "filter-date-from", "filter-date-to", "filter-amount-min", "filter-amount-max"]
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-    ["filter-type", "filter-category", "sort-select"]
-      .forEach(id => { const el = document.getElementById(id); if (el) el.value = el.options[0].value; });
+    ["filter-type", "filter-category", "sort-select"].forEach(id => resetCustomSelect(id));
     applyFilters();
   });
 
@@ -513,6 +554,7 @@ function initSidebar() {
 document.addEventListener("DOMContentLoaded", () => {
   initDarkMode();
   initRoles();           // roles.js — applies saved role + wires role switcher
+  initCustomSelects();
   attachEventListeners();
   initSidebar();         // shows initial section (triggers chart render for visible section)
   refreshDashboard();    // renders summary cards, transactions, insights cards
